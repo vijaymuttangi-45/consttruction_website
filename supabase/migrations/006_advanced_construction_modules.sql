@@ -1813,22 +1813,28 @@ DROP TRIGGER IF EXISTS trg_workflow_status_change_orders ON public.project_chang
 CREATE TRIGGER trg_workflow_status_change_orders BEFORE UPDATE ON public.project_change_orders
 FOR EACH ROW EXECUTE FUNCTION public.prevent_direct_workflow_status_changes();
 
-CREATE OR REPLACE FUNCTION public.handle_advanced_auth_user()
+-- Preserve the existing handle_new_user signup trigger.  Client accounts receive
+-- a profile only; they are granted project access explicitly by an administrator.
+CREATE OR REPLACE FUNCTION public.handle_new_user()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = ''
+SET search_path = public
 AS $$
 DECLARE
-  v_name TEXT;
+  v_full_name TEXT;
   v_company_name TEXT;
   v_phone TEXT;
   v_company_id UUID;
 BEGIN
-  v_name := COALESCE(NULLIF(TRIM(NEW.raw_user_meta_data->>'full_name'), ''), SPLIT_PART(NEW.email, '@', 1));
+  v_full_name := COALESCE(
+    NULLIF(TRIM(NEW.raw_user_meta_data->>'full_name'), ''),
+    SPLIT_PART(NEW.email, '@', 1)
+  );
   v_phone := NULLIF(TRIM(NEW.raw_user_meta_data->>'phone'), '');
+
   INSERT INTO public.profiles (id, full_name, email, phone)
-  VALUES (NEW.id, v_name, NEW.email, v_phone)
+  VALUES (NEW.id, v_full_name, NEW.email, v_phone)
   ON CONFLICT (id) DO UPDATE
     SET full_name = EXCLUDED.full_name,
         email = EXCLUDED.email,
@@ -1838,19 +1844,31 @@ BEGIN
     RETURN NEW;
   END IF;
 
-  v_company_name := COALESCE(NULLIF(TRIM(NEW.raw_user_meta_data->>'company_name'), ''), v_name || ' Constructions');
+  v_company_name := COALESCE(
+    NULLIF(TRIM(NEW.raw_user_meta_data->>'company_name'), ''),
+    v_full_name || ' Constructions'
+  );
+
   INSERT INTO public.companies (name, phone, email, created_by)
   VALUES (v_company_name, v_phone, NEW.email, NEW.id)
   RETURNING id INTO v_company_id;
+
   INSERT INTO public.company_members (company_id, user_id, role, is_active)
   VALUES (v_company_id, NEW.id, 'admin', TRUE)
   ON CONFLICT (company_id, user_id) DO NOTHING;
+
   UPDATE public.profiles
   SET default_company_id = v_company_id
   WHERE id = NEW.id AND default_company_id IS NULL;
+
   RETURN NEW;
 END;
 $$;
+
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+AFTER INSERT ON auth.users
+FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
 
 CREATE OR REPLACE FUNCTION public.assign_worker_to_project(
   p_worker_id UUID,
@@ -2080,11 +2098,6 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
-CREATE TRIGGER on_auth_user_created
-AFTER INSERT ON auth.users
-FOR EACH ROW EXECUTE FUNCTION public.handle_advanced_auth_user();
-
 DROP TRIGGER IF EXISTS trg_audit_client_comments ON public.client_comments;
 CREATE TRIGGER trg_audit_client_comments AFTER INSERT ON public.client_comments
 FOR EACH ROW EXECUTE FUNCTION public.audit_advanced_record('Client Portal');
@@ -2114,7 +2127,6 @@ REVOKE ALL ON FUNCTION public.record_punch_list_inspection(UUID, TEXT, TEXT) FRO
 REVOKE ALL ON FUNCTION public.transition_punch_list_item(UUID, TEXT, TEXT) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.snapshot_change_order_revision() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.prevent_approved_change_order_edits() FROM PUBLIC, anon, authenticated;
-REVOKE ALL ON FUNCTION public.handle_advanced_auth_user() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.audit_advanced_record() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.notify_advanced_status_change() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION public.notify_punch_list_assignment() FROM PUBLIC, anon, authenticated;
