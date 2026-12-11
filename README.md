@@ -1,4 +1,3 @@
-
 # BUILDTRACK – Smart Construction Project Management System
 
 ### Build Smarter. Manage Better. Deliver Faster.
@@ -13,7 +12,7 @@ BUILDTRACK is a unified, full-stack construction project management platform des
 
 Construction companies often depend on paperwork, spreadsheets, and disconnected tools to manage their projects. BUILDTRACK brings essential construction workflows together in one centralized platform.
 
-Built using **React, TypeScript, Vite, Tailwind CSS, and Supabase**, the application provides a shared database for managing projects, workers, materials, suppliers, expenses, schedules, documents, and other construction activities.
+Built using **React, TypeScript, Vite, Tailwind CSS, and Supabase**, the application provides a centralized platform for managing projects, workers, materials, suppliers, expenses, schedules, documents, and other construction activities.
 
 Its database architecture uses PostgreSQL functions, triggers, and Row Level Security (RLS) to support connected operations, company-level data isolation, and controlled access.
 
@@ -27,6 +26,8 @@ Its database architecture uses PostgreSQL functions, triggers, and Row Level Sec
 - Improve communication and approval workflows.
 - Maintain centralized construction records.
 - Improve transparency between contractors, teams, and clients.
+
+---
 
 ## Key Features and Modules
 
@@ -187,99 +188,31 @@ cd consttruction_website
 npm install
 ```
 
-### 3. Configure Environment Variables
+### 3. Environment Configuration
 
-Create a `.env.local` file in the project root.
-
-Copy the following configuration and replace the example values with your own Supabase project credentials:
-
-```env
-VITE_SUPABASE_URL=https://your-project-ref.supabase.co
-VITE_SUPABASE_PUBLISHABLE_KEY=your-supabase-publishable-key
-VITE_APP_URL=http://localhost:5173
-```
+Configure the required environment variables locally and in your deployment platform before running the application.
 
 **Security Note:**
-
-- Never commit `.env.local` to GitHub.
-- Never expose your Supabase service-role key in frontend code.
-- Never place private server secrets in variables prefixed with `VITE_`.
-- Keep sensitive credentials in the appropriate environment settings.
-
-The repository includes an `.env.example` file for reference.
-
----
-
-## Supabase Configuration
-
-BUILDTRACK uses Supabase for its backend services.
-
-### Step 1: Create a Supabase Project
-
-1. Visit [Supabase](https://supabase.com/).
-2. Create an account or sign in.
-3. Create a new project.
-4. Open Project Settings → API.
-5. Copy the Project URL and publishable key.
-6. Add these values to `.env.local`.
-
-### Step 2: Database Migrations
-
-Run the SQL migration files in the following order using the Supabase SQL Editor or the appropriate Supabase CLI workflow.
-
-| Migration | Description |
-|---|---|
-| `001_schema.sql` | Creates the core PostgreSQL schema, tables, indexes, and update triggers. |
-| `002_rls.sql` | Configures Row Level Security and role-based database policies. |
-| `003_rpcs_and_triggers.sql` | Installs transactional database functions and automatic triggers. |
-| `004_storage.sql` | Creates private storage buckets and storage access policies. |
-| `005_security_hardening.sql` | Adds additional database security restrictions and protections. |
-
-The repository may contain additional migrations for advanced construction modules. Apply those migrations in their intended order after reviewing their dependencies.
-
-**Important:** Confirm that every required migration has been successfully applied to your Supabase project before using the corresponding application module.
-
-### Step 3: Enable Realtime
-
-In the Supabase Dashboard:
-
-1. Navigate to Database.
-2. Open Publications.
-3. Locate `supabase_realtime`.
-4. Enable replication for the required company-scoped tables.
+- Never commit private credentials or `.env.local` to GitHub.
+- Never expose the Supabase service-role key in frontend code.
+- Keep sensitive credentials secure and use the appropriate environment settings.
 
 ---
 
 ## Authentication Configuration
 
-In Supabase Dashboard:
+In the Supabase Dashboard:
 
 1. Open Authentication.
 2. Navigate to URL Configuration.
 3. Set the Site URL to your local development URL or production domain.
-4. Add the following redirect URLs:
-
-```text
-http://localhost:5173/**
-https://your-vercel-app.vercel.app/**
-```
+4. Add the appropriate local and production redirect URLs.
 
 When configured, the application uses its authentication workflow and database trigger to create the relevant user profile and company workspace.
 
 ### Optional: Custom SMTP
 
-For production confirmation and password-reset emails, configure a trusted SMTP provider in Supabase Authentication → SMTP Settings.
-
-Example Gmail SMTP configuration:
-
-```text
-Host: smtp.gmail.com
-Port: 587
-Security: STARTTLS
-Username: Your authorized Gmail address
-Password: Your Gmail App Password
-Sender Name: BUILDTRACK
-```
+For production confirmation and password-reset emails, configure a trusted SMTP provider in Supabase Authentication settings.
 
 Keep SMTP credentials inside Supabase settings. Never commit them to the repository.
 
@@ -367,15 +300,9 @@ The production build generates the deployable application in the `dist` director
 
 ## Vercel Deployment
 
-BUILDTRACK can be deployed using Vercel.
+BUILDTRACK is deployed using Vercel.
 
-### Deployment Steps
-
-1. Push the project to GitHub.
-2. Sign in to [Vercel](https://vercel.com/).
-3. Import the GitHub repository.
-4. Select **Vite** as the Framework Preset.
-5. Configure the build settings.
+### Deployment Configuration
 
 | Setting | Value |
 |---|---|
@@ -384,27 +311,16 @@ BUILDTRACK can be deployed using Vercel.
 | Output Directory | `dist` |
 | Install Command | `npm install` |
 
-### Environment Variables
+### Deployment Steps
 
-Add the following variables in Vercel → Project Settings → Environment Variables:
+1. Push the project to GitHub.
+2. Sign in to Vercel.
+3. Import the GitHub repository.
+4. Select Vite as the Framework Preset.
+5. Configure the required deployment environment settings.
+6. Deploy the application.
 
-```text
-VITE_SUPABASE_URL
-VITE_SUPABASE_PUBLISHABLE_KEY
-VITE_APP_URL
-```
-
-Use the correct values for your Supabase project and production domain.
-
-After configuring the variables, redeploy the application.
-
-### React Router Configuration
-
-The repository includes `vercel.json` for single-page application routing.
-
-This allows application routes, including project-specific pages, to load correctly when users refresh or directly open a route.
-
-Remember to add your production domain to the Supabase Authentication redirect URLs.
+The repository includes `vercel.json` for single-page application routing. This allows application routes to load correctly when users refresh or directly open a route.
 
 ---
 
@@ -523,7 +439,7 @@ BUILDTRACK uses Supabase security features to help protect application data.
 - Private storage buckets.
 - Short-lived signed URLs for private files.
 - Database functions for controlled transactional operations.
-- Environment variables for application configuration.
+- Secure environment configuration.
 
 Security policies should be reviewed and tested before production use.
 
@@ -550,29 +466,4 @@ Potential future improvements include:
 
 Our vision is to make construction project management smarter, more transparent, and more efficient through a centralized digital platform.
 
-BUILDTRACK aims to reduce manual work, improve coordination, and provide construction teams with better visibility and control over their projects.
-
----
-
-## Project Links
-
-- **GitHub Repository:** [BUILDTRACK – Source Code](https://github.com/vijaymuttangi-45/consttruction_website)
-- **Live Application:** [BUILDTRACK – Vercel](https://consttructionwebsite.vercel.app/)
-- **Supabase:** [Supabase Platform](https://supabase.com/)
-- **Deployment Platform:** [Vercel](https://vercel.com/)
-
----
-
-## License
-
-This project was developed as an academic and project-based software development initiative.
-
-A formal open-source license can be added if the project is intended for public reuse and distribution.
-
----
-
-<p align="center">
-
-**BUILDTRACK – Build Smarter. Manage Better. Deliver Faster.**
-
-</p>
+BUILDTRACK aims to reduce manual work, improve coordination, and provide construction teams with better visibility and
